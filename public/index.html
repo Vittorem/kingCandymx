@@ -340,6 +340,137 @@
 
     </section>
 
+    <!-- Sección Interactiva 3D: La Anatomía de nuestro Tiramisú -->
+    <section id="anatomia" aria-labelledby="anatomia-title"
+      class="relative py-12 sm:py-16 lg:py-20 px-4 sm:px-6 bg-[#F9F0E1] overflow-hidden">
+
+      <div class="absolute inset-0 pointer-events-none -z-0" aria-hidden="true">
+        <div
+          class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[26rem] h-[26rem] sm:w-[36rem] sm:h-[36rem] rounded-full bg-white/45 blur-3xl">
+        </div>
+      </div>
+
+      <div class="relative z-10 max-w-5xl mx-auto">
+
+        <!-- Encabezado editorial compacto -->
+        <div class="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+          <div
+            class="inline-flex items-center gap-2 px-3.5 py-1 bg-white/70 border border-[#CAA64E]/40 rounded-full text-[#35281F] font-serif italic font-semibold text-xs tracking-wide mb-3">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#CAA64E]"></span>
+            Artesanía en cada capa
+          </div>
+
+          <h2 id="anatomia-title"
+            class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight uppercase text-[#070707]/85 leading-[1.05] mb-2.5">
+            LA ANATOMÍA DE NUESTRO
+            <span class="font-serif italic font-bold text-[#35281F] tracking-normal normal-case block sm:inline">Tiramisú.</span>
+          </h2>
+
+          <p class="text-sm sm:text-base text-[#35281F]/70 font-medium">
+            Despliega las seis capas artesanales o desliza horizontalmente para explorarlo en 3D.
+          </p>
+        </div>
+
+        <!-- Escenario 3D + Etiquetas editoriales -->
+        <div class="relative max-w-3xl mx-auto">
+          <div id="tiramisuStage"
+            class="anatomy-stage w-full h-[290px] sm:h-[360px] lg:h-[400px] relative flex items-center justify-center">
+
+            <!-- Loader minimalista mientras carga Three.js vía CDN -->
+            <div id="tiramisuLoader"
+              class="absolute inset-0 flex flex-col items-center justify-center gap-2 transition-opacity duration-300 pointer-events-none">
+              <div class="w-9 h-9 rounded-full border-2 border-[#CAA64E]/30 border-t-[#35281F] animate-spin"></div>
+              <span class="text-[11px] font-semibold uppercase tracking-widest text-[#35281F]/60">Preparando vista 3D</span>
+            </div>
+
+            <!-- Fallback elegante si WebGL no está disponible -->
+            <div id="tiramisuFallback" class="hidden w-full max-w-md mx-auto bg-white/80 backdrop-blur-sm border border-[#CAA64E]/35 rounded-2xl p-5 text-left space-y-2.5 shadow-sm">
+              <p class="text-xs font-bold uppercase tracking-widest text-[#CAA64E]">6 Capas Artesanales</p>
+              <ul class="text-sm text-[#35281F] space-y-1.5 font-medium">
+                <li><strong class="text-[#070707]">Cacao 100% puro:</strong> espolvoreado fino al momento.</li>
+                <li><strong class="text-[#070707]">Mascarpone artesanal:</strong> doble capa de crema sedosa con picos suaves.</li>
+                <li><strong class="text-[#070707]">Soletas en espresso:</strong> doble base de Savoiardi remojados en café.</li>
+              </ul>
+            </div>
+
+            <!-- Micro-indicación de giro horizontal -->
+            <div id="tiramisuDragHint"
+              class="absolute bottom-2 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/75 backdrop-blur-sm border border-[#35281F]/10 text-[11px] font-semibold text-[#35281F]/70 transition-opacity duration-500 pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-[#CAA64E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+              <span>Arrastra para girar</span>
+            </div>
+          </div>
+
+          <!-- Etiquetas editoriales (superpuestas en desktop, compactas debajo en móvil) -->
+          <div id="tiramisuLabels"
+            class="anatomy-labels mt-2 sm:mt-0 grid grid-cols-3 gap-2 sm:block sm:pointer-events-none sm:absolute sm:inset-0">
+
+            <div data-layer-label="cocoa"
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
+              <span class="w-2 h-2 rounded-full bg-[#35281F] ring-2 ring-[#CAA64E]/60 flex-shrink-0"></span>
+              <div class="min-w-0">
+                <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Cacao 100% puro</p>
+                <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Espolvoreado mate y amargor sutil</p>
+              </div>
+            </div>
+
+            <div data-layer-label="mascarpone"
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
+              <span class="w-2 h-2 rounded-full bg-[#CAA64E] ring-2 ring-[#F9F0E1] flex-shrink-0"></span>
+              <div class="min-w-0">
+                <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Mascarpone artesanal</p>
+                <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Crema aireada con picos suaves</p>
+              </div>
+            </div>
+
+            <div data-layer-label="savoiardi"
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
+              <span class="w-2 h-2 rounded-full bg-[#5C3723] ring-2 ring-[#CAA64E]/50 flex-shrink-0"></span>
+              <div class="min-w-0">
+                <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Soletas en espresso</p>
+                <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Savoiardi embebidos en café</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Controles minimalistas: interruptor + deslizador suave -->
+        <div class="mt-5 sm:mt-6 flex flex-col items-center gap-3.5 max-w-md mx-auto">
+          <div role="group" aria-label="Modo de visualización del tiramisú"
+            class="inline-flex items-center p-1 rounded-full bg-white/85 border border-[#35281F]/15 shadow-sm">
+            <button type="button" id="tiramisuBtnAssembled" aria-pressed="true"
+              class="anatomy-toggle-btn is-active px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-[#35281F] tracking-wide">
+              Ensamblado
+            </button>
+            <button type="button" id="tiramisuBtnExploded" aria-pressed="false"
+              class="anatomy-toggle-btn px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-[#35281F] tracking-wide">
+              Ver por capas
+            </button>
+          </div>
+
+          <div class="w-full max-w-xs flex items-center gap-3 px-2">
+            <label for="tiramisuExplodeSlider" class="sr-only">Separación de capas del tiramisú</label>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-[#35281F]/55">Unido</span>
+            <input id="tiramisuExplodeSlider" type="range" min="0" max="100" value="0" step="1"
+              class="anatomy-slider flex-1" />
+            <span class="text-[10px] font-bold uppercase tracking-widest text-[#35281F]/55">Capas</span>
+            <span id="tiramisuExplodePercent"
+              class="w-8 text-right text-[11px] font-extrabold tabular-nums text-[#35281F]">0%</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
     <section id="productos" class="py-16 sm:py-24 px-4 sm:px-6 bg-kraft border-y border-brandchocolate/10">
 
       <div class="max-w-6xl mx-auto">
@@ -1493,6 +1624,7 @@
   </div>
 
   <script src="./js/main.js" type="module"></script>
+  <script src="./js/tiramisu3d.js" type="module"></script>
   <script src="./js/checkout.js" type="module"></script>
   <script type="module" src="./firebase.js"></script>
 
