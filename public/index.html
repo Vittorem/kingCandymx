@@ -47,7 +47,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;1,600;1,700&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="./styles/extras.css" />
+  <link rel="stylesheet" href="./styles/extras.css?v=20261124b" />
 
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
 
@@ -374,7 +374,7 @@
         <!-- Escenario 3D + Etiquetas editoriales -->
         <div class="relative max-w-3xl mx-auto">
           <div id="tiramisuStage"
-            class="anatomy-stage w-full h-[290px] sm:h-[360px] lg:h-[400px] relative flex items-center justify-center">
+            class="anatomy-stage w-full h-[330px] sm:h-[420px] lg:h-[460px] relative flex items-center justify-center">
 
             <!-- Loader minimalista mientras carga Three.js vía CDN -->
             <div id="tiramisuLoader"
@@ -385,10 +385,11 @@
 
             <!-- Fallback elegante si WebGL no está disponible -->
             <div id="tiramisuFallback" class="hidden w-full max-w-md mx-auto bg-white/80 backdrop-blur-sm border border-[#CAA64E]/35 rounded-2xl p-5 text-left space-y-2.5 shadow-sm">
-              <p class="text-xs font-bold uppercase tracking-widest text-[#CAA64E]">6 Capas Artesanales</p>
+              <p class="text-xs font-bold uppercase tracking-widest text-[#CAA64E]">Capas Artesanales</p>
               <ul class="text-sm text-[#35281F] space-y-1.5 font-medium">
                 <li><strong class="text-[#070707]">Cacao 100% puro:</strong> espolvoreado fino al momento.</li>
-                <li><strong class="text-[#070707]">Mascarpone artesanal:</strong> doble capa de crema sedosa con picos suaves.</li>
+                <li><strong class="text-[#070707]">Mascarpone artesanal:</strong> doble capa de crema sedosa y aireada.</li>
+                <li><strong class="text-[#070707]">Chocolate troceado:</strong> trozos de chocolate amargo en el centro.</li>
                 <li><strong class="text-[#070707]">Soletas en espresso:</strong> doble base de Savoiardi remojados en café.</li>
               </ul>
             </div>
@@ -408,12 +409,12 @@
 
           <!-- Etiquetas editoriales (superpuestas en desktop, compactas debajo en móvil) -->
           <div id="tiramisuLabels"
-            class="anatomy-labels mt-2 sm:mt-0 grid grid-cols-3 gap-2 sm:block sm:pointer-events-none sm:absolute sm:inset-0">
+            class="anatomy-labels mt-2 sm:mt-0 grid grid-cols-2 gap-2 sm:block sm:pointer-events-none sm:absolute sm:inset-0">
 
             <div data-layer-label="cocoa"
-              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2 shadow-sm">
               <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
-              <span class="w-2 h-2 rounded-full bg-[#35281F] ring-2 ring-[#CAA64E]/60 flex-shrink-0"></span>
+              <span class="w-2 h-2 rounded-full bg-[#7C4525] ring-2 ring-[#CAA64E]/60 flex-shrink-0"></span>
               <div class="min-w-0">
                 <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Cacao 100% puro</p>
                 <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Espolvoreado mate y amargor sutil</p>
@@ -421,19 +422,29 @@
             </div>
 
             <div data-layer-label="mascarpone"
-              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2 shadow-sm">
               <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
               <span class="w-2 h-2 rounded-full bg-[#CAA64E] ring-2 ring-[#F9F0E1] flex-shrink-0"></span>
               <div class="min-w-0">
                 <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Mascarpone artesanal</p>
-                <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Crema aireada con picos suaves</p>
+                <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Crema sedosa y aireada</p>
+              </div>
+            </div>
+
+            <div data-layer-label="chocolate"
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2 shadow-sm">
+              <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
+              <span class="w-2 h-2 rounded-full bg-[#3B1F12] ring-2 ring-[#CAA64E]/60 flex-shrink-0"></span>
+              <div class="min-w-0">
+                <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Chocolate troceado</p>
+                <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Trozos de chocolate amargo al centro</p>
               </div>
             </div>
 
             <div data-layer-label="savoiardi"
-              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-sm">
+              class="anatomy-label sm:absolute sm:right-0 md:right-2 sm:w-52 md:w-56 flex items-center gap-2 sm:gap-2.5 bg-white/85 backdrop-blur-md border border-[#CAA64E]/45 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2 shadow-sm">
               <span class="hidden sm:block w-5 h-px bg-[#CAA64E]/80 -ml-6 flex-shrink-0" aria-hidden="true"></span>
-              <span class="w-2 h-2 rounded-full bg-[#5C3723] ring-2 ring-[#CAA64E]/50 flex-shrink-0"></span>
+              <span class="w-2 h-2 rounded-full bg-[#8F5831] ring-2 ring-[#CAA64E]/50 flex-shrink-0"></span>
               <div class="min-w-0">
                 <p class="text-[11px] sm:text-xs font-extrabold text-[#35281F] leading-tight">Soletas en espresso</p>
                 <p class="hidden sm:block text-[11px] text-[#35281F]/65 leading-tight mt-0.5">Savoiardi embebidos en café</p>
@@ -1624,7 +1635,7 @@
   </div>
 
   <script src="./js/main.js" type="module"></script>
-  <script src="./js/tiramisu3d.js" type="module"></script>
+  <script src="./js/tiramisu3d.js?v=20261124b" type="module"></script>
   <script src="./js/checkout.js" type="module"></script>
   <script type="module" src="./firebase.js"></script>
 

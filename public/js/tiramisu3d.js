@@ -1,8 +1,9 @@
 /**
  * King Candy — La Anatomía de nuestro Tiramisú (3D Procedural Three.js)
- * Contenedor tipo Kraft (estilo Bambino / Bambino Plus) con tapa sellada "Tiramisú",
- * apertura en vista cortada (cutaway) y 6 capas artesanales con colores cálidos reales.
- * Módulo aislado: lazy-load vía CDN ES Modules + IntersectionObserver, sin .glb.
+ * Contenedor Kraft completo 360° (estilo Bambino Plus) que permanece entero abajo
+ * mientras las capas artesanales emergen suavemente hacia arriba:
+ * Soletas en espresso, Mascarpone artesanal, Chocolate troceado, Soletas, Mascarpone liso,
+ * Cacao 100% puro y la tapa Kraft sellada "Tiramisú".
  */
 
 const THREE_CDN_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -32,7 +33,6 @@ function drawKraftGrain(ctx, s, baseHex = '#CFA372') {
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, s, s);
 
-  // Subtle paper tone bands
   const grad = ctx.createLinearGradient(0, 0, s, s);
   grad.addColorStop(0, 'rgba(255, 240, 215, 0.14)');
   grad.addColorStop(0.5, 'rgba(175, 126, 76, 0.06)');
@@ -40,7 +40,6 @@ function drawKraftGrain(ctx, s, baseHex = '#CFA372') {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, s, s);
 
-  // Fine organic kraft pulp fibers & speckles
   const speckCount = Math.floor(s * 6);
   for (let i = 0; i < speckCount; i++) {
     const x = hash01(i * 12.9898 + 1.3) * s;
@@ -71,7 +70,7 @@ function buildTextures(THREE) {
   kraftTex.wrapS = THREE.RepeatWrapping;
   kraftTex.wrapT = THREE.RepeatWrapping;
 
-  // 2. Interior warm kraft paper (slightly lighter)
+  // 2. Interior warm kraft paper
   const kraftInnerCanvas = createProceduralCanvas(128, (ctx, s) => {
     drawKraftGrain(ctx, s, '#DDB587');
   });
@@ -80,18 +79,16 @@ function buildTextures(THREE) {
   kraftInnerTex.wrapS = THREE.RepeatWrapping;
   kraftInnerTex.wrapT = THREE.RepeatWrapping;
 
-  // 3. Stamped kraft lid ("Tiramisú" in dark espresso ink, inspired by Bambino Plus)
+  // 3. Stamped kraft lid ("Tiramisú" in dark espresso ink)
   const lidCanvas = createProceduralCanvas(512, (ctx, s) => {
     drawKraftGrain(ctx, s, '#D2A777');
 
-    // Subtle concentric press ring
     ctx.strokeStyle = 'rgba(122, 82, 44, 0.22)';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(s / 2, s / 2, s * 0.45, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Hand-stamped "Tiramisú" wordmark across center
     ctx.save();
     ctx.translate(s / 2, s / 2);
     ctx.fillStyle = '#2B1911';
@@ -99,7 +96,6 @@ function buildTextures(THREE) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Subtle letter spacing to echo artisanal rubber stamp
     const word = 'Tiramisú';
     const chars = Array.from(word);
     const tracking = 5;
@@ -119,7 +115,7 @@ function buildTextures(THREE) {
   lidTex.colorSpace = THREE.SRGBColorSpace;
   lidTex.anisotropy = 4;
 
-  // 4. Savoiardi soaked in espresso (warm golden-sponge center + roasted espresso rims)
+  // 4. Savoiardi soaked in espresso
   const biscuitCanvas = createProceduralCanvas(128, (ctx, s) => {
     const grad = ctx.createLinearGradient(0, 0, 0, s);
     grad.addColorStop(0, '#5A3119');
@@ -130,7 +126,6 @@ function buildTextures(THREE) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, s, s);
 
-    // Porous baked biscuit crumb + espresso absorption spots
     for (let i = 0; i < 650; i++) {
       const x = hash01(i * 12.9898) * s;
       const y = hash01(i * 78.233) * s;
@@ -151,7 +146,7 @@ function buildTextures(THREE) {
   biscuitTex.wrapS = THREE.RepeatWrapping;
   biscuitTex.wrapT = THREE.RepeatWrapping;
 
-  // 5. Artisanal mascarpone cream (warm vanilla-ivory zabaglione hue)
+  // 5. Artisanal mascarpone cream (warm vanilla-ivory)
   const creamCanvas = createProceduralCanvas(128, (ctx, s) => {
     ctx.fillStyle = '#FFF3DA';
     ctx.fillRect(0, 0, s, s);
@@ -170,7 +165,7 @@ function buildTextures(THREE) {
   creamTex.wrapS = THREE.RepeatWrapping;
   creamTex.wrapT = THREE.RepeatWrapping;
 
-  // 6. Warm velvety Dutch cocoa dusting (matching King Candy Mediano photo)
+  // 6. Warm velvety Dutch cocoa dusting
   const cocoaCanvas = createProceduralCanvas(128, (ctx, s) => {
     ctx.fillStyle = '#7C4525';
     ctx.fillRect(0, 0, s, s);
@@ -194,7 +189,7 @@ function buildTextures(THREE) {
   cocoaTex.wrapS = THREE.RepeatWrapping;
   cocoaTex.wrapT = THREE.RepeatWrapping;
 
-  // 7. Soft cocoa dust particle sprite (warm roasted cocoa)
+  // 7. Soft cocoa dust particle sprite
   const particleCanvas = createProceduralCanvas(32, (ctx, s) => {
     const grad = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
     grad.addColorStop(0, 'rgba(112, 60, 31, 0.95)');
@@ -230,196 +225,81 @@ function buildTextures(THREE) {
 }
 
 /**
- * Builds a thick-walled tapered cylindrical arc (with outer wall, inner wall,
- * top/bottom rims, and solid cutaway vertical end-caps).
+ * Builds a complete, watertight 360° tapered round kraft cup using LatheGeometry
+ * (outer tapered wall, rolled paper lip, inner wall & recessed base).
  */
-function createThickTaperedArcGeometry(
-  THREE,
-  rBotInner,
-  rBotOuter,
-  rTopInner,
-  rTopOuter,
-  height,
-  thetaStart,
-  thetaLength,
-  segments = 32
-) {
-  const positions = [];
-  const uvs = [];
-
-  function pushTri(a, b, c, uva, uvb, uvc) {
-    positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    uvs.push(uva[0], uva[1], uvb[0], uvb[1], uvc[0], uvc[1]);
-  }
-
-  function pushQuad(a, b, c, d, uva, uvb, uvc, uvd) {
-    pushTri(a, b, c, uva, uvb, uvc);
-    pushTri(a, c, d, uva, uvc, uvd);
-  }
-
-  const pt = (r, y, a) => [Math.sin(a) * r, y, Math.cos(a) * r];
-
-
-  // Cutaway end-caps (solid cardboard cross-section edges)
-  if (thetaLength < Math.PI * 2 - 0.001) {
-    const aStart = thetaStart;
-    const aEnd = thetaStart + thetaLength;
-
-    pushQuad(
-      pt(rBotInner, 0, aStart),
-      pt(rBotOuter, 0, aStart),
-      pt(rTopOuter, height, aStart),
-      pt(rTopInner, height, aStart),
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1]
-    );
-
-    pushQuad(
-      pt(rBotOuter, 0, aEnd),
-      pt(rBotInner, 0, aEnd),
-      pt(rTopInner, height, aEnd),
-      pt(rTopOuter, height, aEnd),
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1]
-    );
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/**
- * Creates a rounded rolled paper rim matching the exact sin/cos arc of the kraft cup.
- */
-function createRolledRimArc(THREE, radius, tubeRadius, thetaStart, thetaLength, material) {
-  class ArcCurve extends THREE.Curve {
-    getPoint(t, optionalTarget = new THREE.Vector3()) {
-      const a = thetaStart + t * thetaLength;
-      return optionalTarget.set(Math.sin(a) * radius, 0, Math.cos(a) * radius);
-    }
-  }
-  const tubularSegs = Math.max(16, Math.round((thetaLength / (Math.PI * 2)) * 48));
-  const tubeGeo = new THREE.TubeGeometry(new ArcCurve(), tubularSegs, tubeRadius, 10, false);
-  return new THREE.Mesh(tubeGeo, material);
-}
-
-function createKraftCup(THREE, textures) {
-  const height = 1.24;
-  const wallThickness = 0.055;
-  const rBotOuter = 0.9;
-  const rBotInner = rBotOuter - wallThickness;
-  const rTopOuter = 1.13;
-  const rTopInner = rTopOuter - wallThickness;
-
-  // Front cutaway window = 128° centered at +Z (angle 0)
-  const frontHalfAngle = Math.PI * 0.355;
-  const frontStart = -frontHalfAngle;
-  const frontLen = frontHalfAngle * 2;
-  const backStart = frontHalfAngle;
-  const backLen = Math.PI * 2 - frontLen;
-
-  const kraftOuterMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: textures.kraftTex,
-    bumpMap: textures.kraftTex,
-    bumpScale: 0.012,
-    roughness: 0.88,
-    metalness: 0.0,
-  });
-
-  const kraftFrontMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: textures.kraftTex,
-    bumpMap: textures.kraftTex,
-    bumpScale: 0.012,
-    roughness: 0.88,
-    metalness: 0.0,
-    transparent: true,
-    opacity: 1,
-  });
-
+function createCompleteKraftCup(THREE, textures) {
   const cupGroup = new THREE.Group();
 
-  // Persistent back 232° kraft shell (forms the cutaway showcase when exploded)
-  const backWallGeo = createThickTaperedArcGeometry(
-    THREE,
-    rBotInner,
-    rBotOuter,
-    rTopInner,
-    rTopOuter,
-    height,
-    backStart,
-    backLen,
-    36
-  );
-  const backWall = new THREE.Mesh(backWallGeo, kraftOuterMat);
-  cupGroup.add(backWall);
+  const profile = [
+    // Recessed underside
+    new THREE.Vector2(0.0, 0.045),
+    new THREE.Vector2(0.84, 0.045),
+    new THREE.Vector2(0.875, 0.0),
+    new THREE.Vector2(0.915, 0.0),
+    new THREE.Vector2(0.925, 0.03),
+    // Outer tapered wall ascending
+    new THREE.Vector2(1.13, 1.2),
+    // Thick rolled paper top rim
+    new THREE.Vector2(1.168, 1.23),
+    new THREE.Vector2(1.172, 1.265),
+    new THREE.Vector2(1.142, 1.292),
+    new THREE.Vector2(1.102, 1.286),
+    new THREE.Vector2(1.076, 1.255),
+    // Inner tapered wall descending
+    new THREE.Vector2(0.868, 0.095),
+    // Inner floor
+    new THREE.Vector2(0.84, 0.09),
+    new THREE.Vector2(0.0, 0.09),
+  ];
 
-  // Rolled lip on back arc
-  const backRim = createRolledRimArc(THREE, rTopOuter - 0.015, 0.036, backStart, backLen, kraftOuterMat);
-  backRim.position.y = height;
-  cupGroup.add(backRim);
+  const cupGeo = new THREE.LatheGeometry(profile, 48);
+  cupGeo.computeVertexNormals();
 
-  // Solid bottom kraft disc (slightly recessed like a real paper tub)
-  const bottomGeo = new THREE.CylinderGeometry(rBotInner + 0.015, rBotInner + 0.015, 0.045, 36);
-  const bottomMat = new THREE.MeshStandardMaterial({
+  const cupMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    map: textures.kraftInnerTex,
-    roughness: 0.9,
+    map: textures.kraftTex,
+    bumpMap: textures.kraftTex,
+    bumpScale: 0.012,
+    roughness: 0.88,
     metalness: 0.0,
+    side: THREE.DoubleSide,
   });
-  const bottomMesh = new THREE.Mesh(bottomGeo, bottomMat);
-  bottomMesh.position.y = 0.04;
-  cupGroup.add(bottomMesh);
 
-  // Front 128° cutaway door (seals the tub seamlessly at 0%, glides forward & fades on explode)
-  const frontCutawayGroup = new THREE.Group();
-  const frontWallGeo = createThickTaperedArcGeometry(
-    THREE,
-    rBotInner,
-    rBotOuter,
-    rTopInner,
-    rTopOuter,
-    height,
-    frontStart,
-    frontLen,
-    22
-  );
-  const frontWall = new THREE.Mesh(frontWallGeo, kraftFrontMat);
-  frontCutawayGroup.add(frontWall);
+  const cupMesh = new THREE.Mesh(cupGeo, cupMat);
+  cupGroup.add(cupMesh);
 
-  const frontRim = createRolledRimArc(THREE, rTopOuter - 0.015, 0.036, frontStart, frontLen, kraftFrontMat);
-  frontRim.position.y = height;
-  frontCutawayGroup.add(frontRim);
-  cupGroup.add(frontCutawayGroup);
+  // Subtle horizontal press seam near base (authentic paper tub detail)
+  const seamGeo = new THREE.TorusGeometry(0.932, 0.008, 8, 48);
+  seamGeo.rotateX(Math.PI / 2);
+  const seamMat = new THREE.MeshStandardMaterial({
+    color: 0xb68757,
+    roughness: 0.92,
+  });
+  const seamMesh = new THREE.Mesh(seamGeo, seamMat);
+  seamMesh.position.y = 0.065;
+  cupGroup.add(seamMesh);
 
   // Soft ground shadow plane beneath the kraft tub
-  const shadowGeo = new THREE.PlaneGeometry(3.0, 3.0);
+  const shadowGeo = new THREE.PlaneGeometry(3.05, 3.05);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
     map: textures.shadowTex,
     transparent: true,
     depthWrite: false,
-    opacity: 0.85,
+    opacity: 0.86,
   });
   const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
   shadowMesh.position.y = -0.015;
   cupGroup.add(shadowMesh);
 
-  return { cupGroup, frontCutawayGroup, kraftFrontMat, shadowMesh };
+  return { cupGroup, shadowMesh };
 }
 
 function createKraftLid(THREE, textures) {
   const group = new THREE.Group();
-  const outerR = 1.19;
-  const innerR = 1.07;
+  const outerR = 1.21;
+  const innerR = 1.09;
 
   const sideMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -428,23 +308,24 @@ function createKraftLid(THREE, textures) {
     bumpScale: 0.01,
     roughness: 0.88,
     metalness: 0.0,
+    side: THREE.DoubleSide,
   });
 
-  // Outer vertical rim skirt of lid
-  const skirtGeo = new THREE.CylinderGeometry(outerR, outerR + 0.01, 0.16, 40, 1, true);
+  // Outer vertical rim skirt of lid (fits snugly over the 1.172 rolled rim)
+  const skirtGeo = new THREE.CylinderGeometry(outerR, outerR + 0.012, 0.17, 48, 1, true);
   const skirtMesh = new THREE.Mesh(skirtGeo, sideMat);
-  skirtMesh.position.y = 0.05;
+  skirtMesh.position.y = 0.065;
   group.add(skirtMesh);
 
-  // Thick rolled top border of the lid (matching Bambino Plus reference)
-  const topRimGeo = new THREE.TorusGeometry(outerR - 0.04, 0.052, 12, 44);
+  // Thick rolled top border of the lid
+  const topRimGeo = new THREE.TorusGeometry(outerR - 0.04, 0.052, 12, 48);
   topRimGeo.rotateX(Math.PI / 2);
   const topRimMesh = new THREE.Mesh(topRimGeo, sideMat);
-  topRimMesh.position.y = 0.135;
+  topRimMesh.position.y = 0.15;
   group.add(topRimMesh);
 
   // Recessed top disc stamped with "Tiramisú"
-  const discGeo = new THREE.CircleGeometry(innerR + 0.04, 44);
+  const discGeo = new THREE.CircleGeometry(innerR + 0.045, 48);
   discGeo.rotateX(-Math.PI / 2);
   const discMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -455,11 +336,11 @@ function createKraftLid(THREE, textures) {
     metalness: 0.0,
   });
   const discMesh = new THREE.Mesh(discGeo, discMat);
-  discMesh.position.y = 0.115;
+  discMesh.position.y = 0.13;
   group.add(discMesh);
 
   // Underside of lid
-  const underGeo = new THREE.CircleGeometry(outerR - 0.01, 36);
+  const underGeo = new THREE.CircleGeometry(outerR - 0.01, 40);
   underGeo.rotateX(Math.PI / 2);
   const underMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -467,27 +348,27 @@ function createKraftLid(THREE, textures) {
     roughness: 0.9,
   });
   const underMesh = new THREE.Mesh(underGeo, underMat);
-  underMesh.position.y = 0.095;
+  underMesh.position.y = 0.11;
   group.add(underMesh);
 
   return group;
 }
 
 /**
- * Circular layer of plump Savoiardi ladyfingers trimmed to fit inside the round kraft cup.
+ * Circular layer of plump Savoiardi ladyfingers trimmed to fit cleanly inside the kraft cup.
  */
 function createCircularSavoiardiLayer(THREE, biscuitTex, maxRadius, rotate90 = false) {
   const group = new THREE.Group();
-  const fingerRadius = 0.135;
-  const spacing = 0.31;
+  const fingerRadius = 0.125;
+  const spacing = 0.295;
   const count = 5;
 
   const tones = [0xfff2e4, 0xf7e4d0, 0xedd6be, 0xfbe9d6, 0xf2dec8];
 
   for (let i = 0; i < count; i++) {
     const offsetZ = (i - (count - 1) / 2) * spacing;
-    const maxHalfChord = Math.sqrt(Math.max(0.08, maxRadius * maxRadius - offsetZ * offsetZ));
-    const fingerLen = Math.max(0.35, maxHalfChord * 2 - 0.06);
+    const maxHalfChord = Math.sqrt(Math.max(0.06, maxRadius * maxRadius - offsetZ * offsetZ));
+    const fingerLen = Math.max(0.32, maxHalfChord * 2 - 0.06);
     const straightLen = Math.max(0.05, fingerLen - fingerRadius * 2);
 
     const fingerGeo = new THREE.CapsuleGeometry(fingerRadius, straightLen, 6, 12);
@@ -504,13 +385,13 @@ function createCircularSavoiardiLayer(THREE, biscuitTex, maxRadius, rotate90 = f
     });
 
     const mesh = new THREE.Mesh(fingerGeo, mat);
-    mesh.position.set(0, 0.1, offsetZ);
+    mesh.position.set(0, 0.095, offsetZ);
     mesh.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.02;
     group.add(mesh);
   }
 
-  // Thin espresso-soaked sponge bed uniting the Savoiardi inside the circular footprint
-  const bedGeo = new THREE.CylinderGeometry(maxRadius * 0.94, maxRadius * 0.92, 0.045, 32);
+  // Thin espresso-soaked sponge bed uniting the Savoiardi
+  const bedGeo = new THREE.CylinderGeometry(maxRadius * 0.94, maxRadius * 0.92, 0.04, 32);
   const bedMat = new THREE.MeshStandardMaterial({
     color: 0x62371d,
     roughness: 0.55,
@@ -519,7 +400,7 @@ function createCircularSavoiardiLayer(THREE, biscuitTex, maxRadius, rotate90 = f
     opacity: 0.78,
   });
   const bedMesh = new THREE.Mesh(bedGeo, bedMat);
-  bedMesh.position.y = 0.035;
+  bedMesh.position.y = 0.032;
   group.add(bedMesh);
 
   if (rotate90) {
@@ -530,37 +411,39 @@ function createCircularSavoiardiLayer(THREE, biscuitTex, maxRadius, rotate90 = f
 }
 
 /**
- * Soft organic cylindrical cushion of artisanal mascarpone cream.
+ * Smooth, organic artisanal mascarpone cream cushion (no peaks/montañitas).
  */
-function createCircularCreamLayer(THREE, creamTex, rBottom, rTop, height, seed = 0, withPeaks = false) {
+function createCircularCreamLayer(THREE, creamTex, rBottom, rTop, height, seed = 0) {
   const group = new THREE.Group();
 
-  // Slightly rounded cylindrical mascarpone cushion via LatheGeometry
-  const bevel = 0.045;
+  const bevel = 0.042;
   const profile = [
     new THREE.Vector2(0, 0),
     new THREE.Vector2(rBottom - bevel, 0),
     new THREE.Vector2(rBottom, bevel),
-    new THREE.Vector2(lerp(rBottom, rTop, 0.5) + 0.018, height * 0.5),
+    new THREE.Vector2(lerp(rBottom, rTop, 0.5) + 0.015, height * 0.5),
     new THREE.Vector2(rTop, height - bevel),
     new THREE.Vector2(rTop - bevel, height),
     new THREE.Vector2(0, height),
   ];
   const creamGeo = new THREE.LatheGeometry(profile, 36);
 
-  // Subtle organic hand-spread wave on perimeter
+  // Gentle hand-leveled organic ripple along edge and top
   const pos = creamGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
     const rad = Math.hypot(x, z);
-    if (rad > rBottom * 0.7) {
+    if (rad > rBottom * 0.72) {
       const ang = Math.atan2(z, x);
-      const wave = Math.sin(ang * 7 + seed) * 0.014;
-      pos.setY(i, y + wave * 0.7);
-      pos.setX(i, x * (1 + wave * 0.55));
-      pos.setZ(i, z * (1 + wave * 0.55));
+      const wave = Math.sin(ang * 7 + seed) * 0.012;
+      pos.setY(i, y + wave * 0.6);
+      pos.setX(i, x * (1 + wave * 0.45));
+      pos.setZ(i, z * (1 + wave * 0.45));
+    } else if (y > height * 0.8) {
+      const softTop = Math.sin(x * 3.2 + seed) * Math.cos(z * 3.2 - seed) * 0.008;
+      pos.setY(i, y + softTop);
     }
   }
   creamGeo.computeVertexNormals();
@@ -577,77 +460,89 @@ function createCircularCreamLayer(THREE, creamTex, rBottom, rTop, height, seed =
   const cushion = new THREE.Mesh(creamGeo, creamMat);
   group.add(cushion);
 
-  // Soft piped mascarpone peaks on the top cream layer
-  if (withPeaks) {
-    const pts = [
-      new THREE.Vector2(0.0, 0.0),
-      new THREE.Vector2(0.22, 0.0),
-      new THREE.Vector2(0.225, 0.05),
-      new THREE.Vector2(0.18, 0.11),
-      new THREE.Vector2(0.11, 0.155),
-      new THREE.Vector2(0.04, 0.19),
-      new THREE.Vector2(0.0, 0.21),
-    ];
-    const peakGeo = new THREE.LatheGeometry(pts, 14);
-    const peakMat = new THREE.MeshStandardMaterial({
-      color: 0xfff8ea,
-      map: creamTex,
-      roughness: 0.36,
-      metalness: 0.0,
-    });
-
-    // Center dollop + outer ring of 8 artisanal piped peaks
-    const centerPeak = new THREE.Mesh(peakGeo, peakMat);
-    centerPeak.position.set(0, height - 0.015, 0);
-    centerPeak.scale.set(1.15, 1.05, 1.15);
-    group.add(centerPeak);
-
-    const ringCount = 8;
-    const ringR = rTop * 0.58;
-    for (let i = 0; i < ringCount; i++) {
-      const angle = (i / ringCount) * Math.PI * 2;
-      const peak = new THREE.Mesh(peakGeo, peakMat);
-      peak.position.set(Math.cos(angle) * ringR, height - 0.015, Math.sin(angle) * ringR);
-      const sy = 0.92 + (i % 3) * 0.07;
-      peak.scale.set(1.0, sy, 1.0);
-      group.add(peak);
-    }
-  }
-
   return group;
 }
 
 /**
- * Circular contoured velvet cocoa dusting layer + warm floating cocoa particles.
+ * Artisanal chopped dark chocolate chunks & shards ("chocolate troceado") in the middle.
+ */
+function createChocolateChunksLayer(THREE, radius) {
+  const group = new THREE.Group();
+
+  // 3 irregular angular couverture chocolate chunk geometries
+  const shardGeos = [
+    new THREE.DodecahedronGeometry(0.085, 0),
+    new THREE.BoxGeometry(0.14, 0.055, 0.11),
+    new THREE.OctahedronGeometry(0.082, 0),
+  ];
+
+  // Subtle organic bevel/jitter on faceted chunks
+  shardGeos.forEach((geo, idx) => {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const j = 0.85 + hash01(i * 17.3 + idx * 91.1) * 0.32;
+      pos.setXYZ(i, vx * j, vy * (0.55 + hash01(i * 11.7) * 0.35), vz * j);
+    }
+    geo.computeVertexNormals();
+  });
+
+  const chocolateMats = [
+    new THREE.MeshStandardMaterial({ color: 0x3b1f12, roughness: 0.32, metalness: 0.05 }),
+    new THREE.MeshStandardMaterial({ color: 0x4d2a19, roughness: 0.28, metalness: 0.06 }),
+    new THREE.MeshStandardMaterial({ color: 0x2c150b, roughness: 0.36, metalness: 0.04 }),
+  ];
+
+  const chunkCount = 46;
+  const chunkMeta = [];
+
+  for (let i = 0; i < chunkCount; i++) {
+    // Golden-angle Vogel spiral distribution for natural even coverage across the disc
+    const frac = (i + 0.5) / chunkCount;
+    const r = Math.sqrt(frac) * (radius * 0.92);
+    const angle = i * 2.3999632 + hash01(i * 7.13) * 0.25;
+
+    const geo = shardGeos[i % shardGeos.length];
+    const mat = chocolateMats[i % chocolateMats.length];
+    const chunk = new THREE.Mesh(geo, mat);
+
+    const sx = 0.72 + hash01(i * 13.7) * 0.85;
+    const sy = 0.65 + hash01(i * 29.3) * 0.75;
+    const sz = 0.72 + hash01(i * 43.1) * 0.85;
+    chunk.scale.set(sx, sy, sz);
+
+    const baseY = 0.035 + (hash01(i * 61.9) - 0.5) * 0.035;
+    chunk.position.set(Math.cos(angle) * r, baseY, Math.sin(angle) * r);
+    chunk.rotation.set(
+      (hash01(i * 19.1) - 0.5) * 0.9,
+      hash01(i * 31.7) * Math.PI * 2,
+      (hash01(i * 53.3) - 0.5) * 0.9
+    );
+
+    group.add(chunk);
+    chunkMeta.push({
+      mesh: chunk,
+      baseY,
+      floatOffset: (hash01(i * 83.7) - 0.5) * 0.09,
+    });
+  }
+
+  return { group, chunkMeta };
+}
+
+/**
+ * Smooth, velvety flat-dusted cocoa top layer + warm floating cocoa particles.
  */
 function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
   const group = new THREE.Group();
 
-  // Contoured circular blanket matching the center + 8-peak ring beneath
-  const discGeo = new THREE.CircleGeometry(radius, 36);
-  // Build subdivided radial disc so vertices conform smoothly to the piped peaks
-  const radialSegs = 28;
-  const ringSegs = 12;
+  const radialSegs = 32;
+  const ringSegs = 8;
   const positions = [];
   const uvs = [];
   const indices = [];
-
-  const ringR = radius * 0.56;
-  const peakCenters = [[0, 0]];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    peakCenters.push([Math.cos(a) * ringR, Math.sin(a) * ringR]);
-  }
-
-  function peakHeight(x, z) {
-    let h = 0;
-    for (let p = 0; p < peakCenters.length; p++) {
-      const dx = x - peakCenters[p][0];
-      const dz = z - peakCenters[p][1];
-      h = Math.max(h, 0.16 * Math.exp(-(dx * dx + dz * dz) * 20));
-    }
-    return h;
-  }
 
   for (let r = 0; r <= ringSegs; r++) {
     const fracR = r / ringSegs;
@@ -656,10 +551,13 @@ function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
       const a = (s / radialSegs) * Math.PI * 2;
       const x = Math.cos(a) * curR;
       const z = Math.sin(a) * curR;
-      const edgeTaper = fracR > 0.85 ? (fracR - 0.85) * 0.25 : 0;
-      const y = peakHeight(x, z) - edgeTaper;
+      // Soft natural hand-sifted velvet micro-undulation (flat artisanal style)
+      const gentleRoll =
+        (Math.sin(x * 4.2) * Math.cos(z * 4.2) + Math.sin((x + z) * 2.8)) * 0.012;
+      const edgeTaper = fracR > 0.82 ? (fracR - 0.82) * 0.16 : 0;
+      const y = gentleRoll - edgeTaper;
       positions.push(x, y, z);
-      uvs.push(0.5 + (x / (radius * 2)), 0.5 + (z / (radius * 2)));
+      uvs.push(0.5 + x / (radius * 2), 0.5 + z / (radius * 2));
     }
   }
 
@@ -674,18 +572,16 @@ function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
     }
   }
 
-  discGeo.dispose();
   const blanketGeo = new THREE.BufferGeometry();
   blanketGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   blanketGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   blanketGeo.setIndex(indices);
   blanketGeo.computeVertexNormals();
 
-  // Soft feathered circular alpha mask
   const maskCanvas = createProceduralCanvas(128, (ctx, s) => {
-    const grad = ctx.createRadialGradient(s / 2, s / 2, s * 0.36, s / 2, s / 2, s * 0.49);
+    const grad = ctx.createRadialGradient(s / 2, s / 2, s * 0.38, s / 2, s / 2, s * 0.49);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.85, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.86, 'rgba(255,255,255,0.95)');
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, s, s);
@@ -700,17 +596,17 @@ function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
     alphaMap,
     transparent: true,
     opacity: 0.97,
-    roughness: 0.94,
+    roughness: 0.95,
     metalness: 0.0,
     side: THREE.DoubleSide,
   });
 
   const blanket = new THREE.Mesh(blanketGeo, blanketMat);
-  blanket.position.y = 0.03;
+  blanket.position.y = 0.025;
   group.add(blanket);
 
-  // Fine warm cocoa powder particles dusted above
-  const particleCount = 320;
+  // Fine warm cocoa powder particles dusted above (only revealed when lid opens)
+  const particleCount = 300;
   const pPositions = new Float32Array(particleCount * 3);
   const baseOffsets = new Float32Array(particleCount);
   const colors = new Float32Array(particleCount * 3);
@@ -725,7 +621,7 @@ function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
   for (let i = 0; i < particleCount; i++) {
     const ang = hash01(i * 19.19) * Math.PI * 2;
     const rad = Math.sqrt(hash01(i * 73.13)) * (radius * 0.96);
-    const py = 0.1 + hash01(i * 41.77) * 0.22;
+    const py = 0.06 + hash01(i * 41.77) * 0.18;
 
     pPositions[i * 3] = Math.cos(ang) * rad;
     pPositions[i * 3 + 1] = py;
@@ -743,11 +639,11 @@ function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
   pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
   const pMat = new THREE.PointsMaterial({
-    size: 0.056,
+    size: 0.054,
     map: particleTex,
     vertexColors: true,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0,
     depthWrite: false,
   });
 
@@ -762,41 +658,46 @@ function createCircularCocoaLayer(THREE, cocoaTex, particleTex, radius) {
 function buildTiramisuModel(THREE, textures) {
   const root = new THREE.Group();
 
-  // 1. Contenedor Kraft con ventana frontal cutaway
-  const { cupGroup, frontCutawayGroup, kraftFrontMat, shadowMesh } = createKraftCup(THREE, textures);
+  // 1. Contenedor Kraft completo 360° (se queda entero abajo)
+  const { cupGroup, shadowMesh } = createCompleteKraftCup(THREE, textures);
 
-  // 2. Primera capa de soletas (Savoiardi) en espresso (fondo del vaso)
-  const savoiardi1 = createCircularSavoiardiLayer(THREE, textures.biscuitTex, 0.85, false);
+  // 2. Primera capa de soletas (Savoiardi) en espresso (radios acotados dentro del vaso)
+  const savoiardi1 = createCircularSavoiardiLayer(THREE, textures.biscuitTex, 0.78, false);
 
   // 3. Primera capa de crema de mascarpone artesanal
-  const mascarpone1 = createCircularCreamLayer(THREE, textures.creamTex, 0.88, 0.93, 0.24, 1.4, false);
+  const mascarpone1 = createCircularCreamLayer(THREE, textures.creamTex, 0.82, 0.86, 0.21, 1.4);
 
-  // 4. Segunda capa de soletas en espresso (perpendicular 90°)
-  const savoiardi2 = createCircularSavoiardiLayer(THREE, textures.biscuitTex, 0.94, true);
+  // 4. Chocolate troceado artesanal (en medio)
+  const { group: chocolateChunks, chunkMeta } = createChocolateChunksLayer(THREE, 0.88);
 
-  // 5. Segunda capa de mascarpone artesanal con picos suaves
-  const mascarpone2 = createCircularCreamLayer(THREE, textures.creamTex, 0.96, 1.03, 0.22, 3.8, true);
+  // 5. Segunda capa de soletas en espresso (perpendicular 90°)
+  const savoiardi2 = createCircularSavoiardiLayer(THREE, textures.biscuitTex, 0.88, true);
 
-  // 6. Capa superior de cacao amargo espolvoreado + partículas
+  // 6. Segunda capa de mascarpone artesanal (lisa, sin montañitas)
+  const mascarpone2 = createCircularCreamLayer(THREE, textures.creamTex, 0.91, 0.96, 0.22, 3.8);
+
+  // 7. Capa superior de cacao amargo espolvoreado + partículas finas
   const { group: cocoaTop, dustPoints } = createCircularCocoaLayer(
     THREE,
     textures.cocoaTex,
     textures.particleTex,
-    1.03
+    0.96
   );
 
-  // Tapa Kraft sellada con "Tiramisú"
+  // 8. Tapa Kraft sellada con "Tiramisú"
   const kraftLid = createKraftLid(THREE, textures);
 
-  // Assembled (inside the closed kraft cup) vs Exploded (cutaway view) Y positions
+  // Assembled: todas las capas ocultas dentro del vaso kraft cerrado.
+  // Exploded: el vaso completo permanece abajo y todas las capas emergen limpiamente encima del borde.
   const layers = [
-    { key: 'cup', group: cupGroup, assembledY: 0.0, explodedY: -0.45 },
-    { key: 'savoiardi1', group: savoiardi1, assembledY: 0.09, explodedY: -0.14 },
-    { key: 'mascarpone1', group: mascarpone1, assembledY: 0.29, explodedY: 0.34 },
-    { key: 'savoiardi2', group: savoiardi2, assembledY: 0.54, explodedY: 0.84 },
-    { key: 'mascarpone2', group: mascarpone2, assembledY: 0.74, explodedY: 1.32 },
-    { key: 'cocoa', group: cocoaTop, assembledY: 0.98, explodedY: 1.96 },
-    { key: 'lid', group: kraftLid, assembledY: 1.15, explodedY: 2.66 },
+    { key: 'cup', group: cupGroup, assembledY: 0.0, explodedY: -0.95 },
+    { key: 'savoiardi1', group: savoiardi1, assembledY: 0.13, explodedY: 0.62 },
+    { key: 'mascarpone1', group: mascarpone1, assembledY: 0.31, explodedY: 1.0 },
+    { key: 'chocolate', group: chocolateChunks, assembledY: 0.52, explodedY: 1.44 },
+    { key: 'savoiardi2', group: savoiardi2, assembledY: 0.58, explodedY: 1.72 },
+    { key: 'mascarpone2', group: mascarpone2, assembledY: 0.77, explodedY: 2.12 },
+    { key: 'cocoa', group: cocoaTop, assembledY: 1.01, explodedY: 2.62 },
+    { key: 'lid', group: kraftLid, assembledY: 1.15, explodedY: 3.16 },
   ];
 
   layers.forEach((layer) => {
@@ -807,9 +708,8 @@ function buildTiramisuModel(THREE, textures) {
   return {
     root,
     layers,
-    frontCutawayGroup,
-    kraftFrontMat,
     kraftLid,
+    chunkMeta,
     dustPoints,
     shadowMesh,
   };
@@ -832,6 +732,7 @@ export function initTiramisuAnatomy() {
   const labelEls = {
     cocoa: section.querySelector('[data-layer-label="cocoa"]'),
     mascarpone: section.querySelector('[data-layer-label="mascarpone"]'),
+    chocolate: section.querySelector('[data-layer-label="chocolate"]'),
     savoiardi: section.querySelector('[data-layer-label="savoiardi"]'),
   };
 
@@ -852,7 +753,7 @@ export function initTiramisuAnatomy() {
   let THREE_REF = null;
 
   // Rotation / drag state (horizontal-only so vertical scroll is never hijacked)
-  let userRotationY = 0.22;
+  let userRotationY = 0.15;
   let rotationVelocity = 0;
   let isDragging = false;
   let dragDecided = false;
@@ -861,7 +762,6 @@ export function initTiramisuAnatomy() {
   let startY = 0;
   let lastX = 0;
   let hasInteracted = false;
-  let userHasDragged = false;
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -895,16 +795,7 @@ export function initTiramisuAnatomy() {
     btnAssembled.addEventListener('click', () => setExplodeTarget(0));
   }
   if (btnExploded) {
-    btnExploded.addEventListener('click', () => {
-      // Gently reset auto-alignment toward cutaway front if user hasn't dragged manually
-      if (!userHasDragged) {
-        // Normalize angle to shortest path near front cutaway (0.18 rad)
-        const twoPi = Math.PI * 2;
-        userRotationY = ((userRotationY % twoPi) + twoPi) % twoPi;
-        if (userRotationY > Math.PI) userRotationY -= twoPi;
-      }
-      setExplodeTarget(1);
-    });
+    btnExploded.addEventListener('click', () => setExplodeTarget(1));
   }
   if (slider) {
     slider.addEventListener('input', (e) => {
@@ -951,7 +842,6 @@ export function initTiramisuAnatomy() {
             isDragging = false;
             return;
           }
-          userHasDragged = true;
           if (!hasInteracted) {
             hasInteracted = true;
             if (dragHint) dragHint.classList.add('opacity-0');
@@ -986,23 +876,24 @@ export function initTiramisuAnatomy() {
     const isDesktop = stage.clientWidth >= 640;
 
     const anchors = [
-      { key: 'cocoa', layerIdx: 5, offsetY: 0.16 },
-      { key: 'mascarpone', layerIdx: 4, offsetY: 0.15 },
-      { key: 'savoiardi', layerIdx: 3, offsetY: 0.08 },
+      { key: 'cocoa', layerIdx: 6, offsetY: 0.08 },
+      { key: 'mascarpone', layerIdx: 5, offsetY: 0.1 },
+      { key: 'chocolate', layerIdx: 3, offsetY: 0.05 },
+      { key: 'savoiardi', layerIdx: 1, offsetY: 0.08 },
     ];
 
     const projected = anchors.map((a) => {
       const layer = model.layers[a.layerIdx];
       const worldPos = new THREE_REF.Vector3(0, layer.group.position.y + a.offsetY, 0);
       worldPos.project(camera);
-      const yPct = clamp((1 - worldPos.y) * 50, 14, 86);
+      const yPct = clamp((1 - worldPos.y) * 50, 14, 88);
       return { key: a.key, yPct };
     });
 
-    const minGap = isDesktop ? 19 : 20;
+    const minGap = isDesktop ? 18.5 : 20;
     for (let i = 1; i < projected.length; i++) {
       if (projected[i].yPct < projected[i - 1].yPct + minGap) {
-        projected[i].yPct = Math.min(88, projected[i - 1].yPct + minGap);
+        projected[i].yPct = Math.min(90, projected[i - 1].yPct + minGap);
       }
     }
 
@@ -1037,51 +928,43 @@ export function initTiramisuAnatomy() {
     const easeFactor = prefersReducedMotion ? 1 : 1 - Math.exp(-6.2 * dt);
     currentExplode = lerp(currentExplode, targetExplode, easeFactor);
 
-    // Gentle auto-rotation: rotates slowly when closed; settles cleanly toward cutaway front when exploded
+    // Gentle continuous Y auto-rotation (user can drag horizontally anytime)
     if (!isDragging) {
       if (Math.abs(rotationVelocity) > 0.0002) {
         userRotationY += rotationVelocity;
         rotationVelocity *= Math.pow(0.92, dt * 60);
       } else if (!prefersReducedMotion) {
-        if (targetExplode > 0.35 && !userHasDragged) {
-          // Gentle living sway centered on the front cutaway showcase
-          const targetAngle = Math.sin(now * 0.0006) * 0.24;
-          userRotationY = lerp(userRotationY, targetAngle, 1 - Math.exp(-3.5 * dt));
-        } else {
-          userRotationY += dt * 0.24;
-        }
+        userRotationY += dt * 0.22;
       }
     }
 
-    const floatBreath = prefersReducedMotion ? 0 : Math.sin(now * 0.0014) * 0.018;
+    const floatBreath = prefersReducedMotion ? 0 : Math.sin(now * 0.0014) * 0.016;
     model.root.rotation.y = userRotationY;
 
-    // Position all layers (cup, 5 edible layers, and stamped kraft lid)
+    // Smoothly emerge all edible layers out of the intact kraft cup
     model.layers.forEach((layer, idx) => {
       const baseY = lerp(layer.assembledY, layer.explodedY, currentExplode);
-      const subtleFloat = idx === 0 ? 0 : floatBreath * (0.3 + idx * 0.11);
+      const subtleFloat = idx === 0 ? 0 : floatBreath * (0.25 + idx * 0.1);
       layer.group.position.y = baseY + subtleFloat;
     });
 
-    // Smoothly open front kraft wall into cutaway view as it explodes
-    const cutawayProgress = clamp(currentExplode / 0.42, 0, 1);
-    const cutawayEase = cutawayProgress * cutawayProgress * (3 - 2 * cutawayProgress);
-    if (model.frontCutawayGroup && model.kraftFrontMat) {
-      model.frontCutawayGroup.position.z = cutawayEase * 0.48;
-      model.frontCutawayGroup.position.y = -cutawayEase * 0.08;
-      model.kraftFrontMat.opacity = 1 - cutawayEase;
-      model.frontCutawayGroup.visible = cutawayEase < 0.99;
+    // Subtle organic floating separation of chopped chocolate chunks when exploded
+    if (model.chunkMeta) {
+      for (let i = 0; i < model.chunkMeta.length; i++) {
+        const item = model.chunkMeta[i];
+        item.mesh.position.y = item.baseY + item.floatOffset * currentExplode;
+      }
     }
 
-    // Tilt the stamped "Tiramisú" lid gently forward as it lifts so the stamp stays clearly legible
+    // Tilt the stamped "Tiramisú" lid gently forward as it lifts so the stamp stays legible
     if (model.kraftLid) {
       model.kraftLid.rotation.x = lerp(0, 0.34, currentExplode);
-      model.kraftLid.position.z = lerp(0, -0.06, currentExplode);
+      model.kraftLid.position.z = lerp(0, -0.05, currentExplode);
     }
 
-    // Softly reveal & animate warm cocoa dust cloud only as the lid lifts
+    // Reveal & animate warm cocoa dust cloud only as the lid lifts
     if (model.dustPoints && model.dustPoints.geometry) {
-      const dustVis = clamp((currentExplode - 0.12) / 0.35, 0, 1);
+      const dustVis = clamp((currentExplode - 0.14) / 0.35, 0, 1);
       model.dustPoints.visible = dustVis > 0.01;
       model.dustPoints.material.opacity = dustVis * 0.88;
       if (model.dustPoints.visible) {
@@ -1099,14 +982,14 @@ export function initTiramisuAnatomy() {
     }
 
     if (model.shadowMesh) {
-      model.shadowMesh.material.opacity = lerp(0.86, 0.56, currentExplode);
+      model.shadowMesh.material.opacity = lerp(0.86, 0.62, currentExplode);
     }
 
-    // Adaptive camera framing from assembled Bambino cup to full cutaway exploded stack
+    // Adaptive camera framing from assembled Bambino cup to full vertical exploded stack
     const isNarrow = stage.clientWidth < 540;
-    const camZ = lerp(isNarrow ? 5.15 : 4.6, isNarrow ? 7.95 : 7.25, currentExplode);
-    const camY = lerp(2.55, 2.45, currentExplode);
-    const lookY = lerp(0.68, 1.12, currentExplode);
+    const camZ = lerp(isNarrow ? 5.15 : 4.55, isNarrow ? 9.65 : 8.55, currentExplode);
+    const camY = lerp(2.55, 2.95, currentExplode);
+    const lookY = lerp(0.68, 1.18, currentExplode);
 
     camera.position.set(0, camY, camZ);
     camera.lookAt(0, lookY, 0);
@@ -1137,7 +1020,7 @@ export function initTiramisuAnatomy() {
       THREE_REF = THREE;
 
       const width = stage.clientWidth || 320;
-      const height = stage.clientHeight || 360;
+      const height = stage.clientHeight || 380;
 
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -1153,16 +1036,16 @@ export function initTiramisuAnatomy() {
       renderer.domElement.className = 'anatomy-canvas';
       renderer.domElement.setAttribute(
         'aria-label',
-        'Modelo 3D interactivo del Tiramisú King Candy en contenedor kraft con vista cortada por capas'
+        'Modelo 3D interactivo del Tiramisú King Candy en contenedor kraft con sus capas artesanales'
       );
 
       scene = new THREE.Scene();
 
-      camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 35);
-      camera.position.set(0, 2.55, width < 540 ? 5.15 : 4.6);
+      camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
+      camera.position.set(0, 2.55, width < 540 ? 5.15 : 4.55);
       camera.lookAt(0, 0.68, 0);
 
-      // Warm bright & airy studio lighting (preserves warm kraft, ivory cream & roasted cocoa hues)
+      // Warm bright & airy studio lighting
       const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0xe6ccb0, 1.45);
       hemiLight.position.set(0, 6, 0);
       scene.add(hemiLight);
