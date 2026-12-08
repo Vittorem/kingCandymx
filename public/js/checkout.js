@@ -1,15 +1,17 @@
 /**
- * King Candy - Checkout & Mercado Pago Integration
- * Productos: Bambino Plus ($100), Mediano ($500), Grande ($650)
+ * La Casa del Tiramisú (by King Candy) - Checkout & Mercado Pago Integration
+ * Productos con pago en línea: Bambino Plus ($100), Mediano ($500), Grande ($650)
  */
 
 const CONFIG = {
   sellerPhone: '523121447493',
+  pickupAddress: 'La Casa del Tiramisú — Av. Esmeralda 1051, Villa de Álvarez',
+  orderTtlMs: 24 * 60 * 60 * 1000,
   products: {
     bambinoplus: {
       id: 'bambinoplus',
       name: 'Tiramisú Bambino Plus',
-      serving: '8 oz · Individual Plus',
+      serving: '1–2 personas · 8 oz',
       price: 100,
       priceFormatted: '$100 MXN',
       image: './assets/bambinoPlus.png',
@@ -18,7 +20,7 @@ const CONFIG = {
     mediano: {
       id: 'mediano',
       name: 'Tiramisú Mediano',
-      serving: '6-8 Personas',
+      serving: '6–8 personas',
       price: 500,
       priceFormatted: '$500 MXN',
       image: './assets/Mediano2.png',
@@ -27,7 +29,7 @@ const CONFIG = {
     grande: {
       id: 'grande',
       name: 'Tiramisú Grande',
-      serving: '10-12 Personas',
+      serving: '10–12 personas',
       price: 650,
       priceFormatted: '$650 MXN',
       image: './assets/grande.png',
@@ -37,30 +39,162 @@ const CONFIG = {
 };
 
 let currentOrder = null;
+let lastFocusedElement = null;
 
-// Helper: Generar Folio único
 function generateFolio(productKey) {
   const prefix = productKey ? productKey.substring(0, 3).toUpperCase() : 'ORD';
   const randomNum = Math.floor(1000 + Math.random() * 9000);
   return `KC-${prefix}-${randomNum}`;
 }
 
-// Inicializar eventos de checkout
+function normalizeMexicanPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith('52')) return digits.slice(2);
+  if (digits.length === 13 && digits.startsWith('521')) return digits.slice(3);
+  return null;
+}
+
+function announceLive(message) {
+  const live = document.getElementById('checkoutLiveRegion');
+  if (!live) return;
+  live.textContent = '';
+  requestAnimationFrame(() => {
+    live.textContent = message;
+  });
+}
+
+function showFormError(message, fieldToFocus) {
+  const errorBox = document.getElementById('checkoutFormError');
+  if (errorBox) {
+    errorBox.textContent = message;
+    errorBox.classList.remove('hidden');
+  }
+  if (fieldToFocus) {
+    fieldToFocus.setAttribute('aria-invalid', 'true');
+    fieldToFocus.focus();
+  }
+  announceLive(message);
+}
+
+function clearFormError() {
+  const errorBox = document.getElementById('checkoutFormError');
+  if (errorBox) {
+    errorBox.textContent = '';
+    errorBox.classList.add('hidden');
+  }
+  const modal = document.getElementById('checkoutModal');
+  if (modal) {
+    modal.querySelectorAll('[aria-invalid="true"]').forEach((el) => {
+      el.removeAttribute('aria-invalid');
+    });
+  }
+}
+
+function getFocusableElements(container) {
+  const selector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
+    'textarea:not([disabled])',
+    'select:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(',');
+
+  return Array.from(container.querySelectorAll(selector)).filter((el) => {
+    return el.offsetParent !== null && !el.closest('.hidden');
+  });
+}
+
+function handleModalKeydown(e) {
+  const modal = document.getElementById('checkoutModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeCheckoutModal();
+    return;
+  }
+
+  if (e.key === 'Tab') {
+    const focusables = getFocusableElements(modal);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+}
+
+function syncDeliveryUI(modal, deliveryValue) {
+  const addressContainer = modal.querySelector('#addressContainer');
+  const addressInput = modal.querySelector('#customerAddress');
+  const pickupInfoBox = modal.querySelector('#pickupInfoBox');
+
+  if (deliveryValue === 'pickup') {
+    if (addressContainer) addressContainer.classList.add('hidden');
+    if (addressInput) addressInput.removeAttribute('required');
+    if (pickupInfoBox) pickupInfoBox.classList.remove('hidden');
+  } else {
+    if (addressContainer) addressContainer.classList.remove('hidden');
+    if (addressInput) addressInput.setAttribute('required', 'true');
+    if (pickupInfoBox) pickupInfoBox.classList.add('hidden');
+  }
+}
+
+function loadSavedOrder() {
+  try {
+    const raw = localStorage.getItem('kc_last_order');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.folio || !parsed.productId) return null;
+    if (parsed.savedAt && Date.now() - parsed.savedAt > CONFIG.orderTtlMs) {
+      localStorage.removeItem('kc_last_order');
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function renderResumeBanner() {
+  const banner = document.getElementById('resumeOrderBanner');
+  const folioEl = document.getElementById('resumeOrderFolio');
+  if (!banner || !folioEl) return;
+
+  const saved = loadSavedOrder();
+  if (!saved) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  currentOrder = saved;
+  folioEl.textContent = `#${saved.folio} · ${saved.productName}`;
+  banner.classList.remove('hidden');
+}
+
 export function initCheckout() {
   const modal = document.getElementById('checkoutModal');
   if (!modal) return;
 
-  // Botones para abrir checkout
-  document.querySelectorAll('[data-checkout-product]').forEach(btn => {
+  // Abrir checkout desde las tarjetas
+  document.querySelectorAll('[data-checkout-product]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const productId = btn.getAttribute('data-checkout-product');
-      openCheckoutModal(productId);
+      openCheckoutModal(productId, btn);
     });
   });
 
   // Cerrar modal con botones de cerrar
-  modal.querySelectorAll('.close-checkout-modal').forEach(btn => {
+  modal.querySelectorAll('.close-checkout-modal').forEach((btn) => {
     btn.addEventListener('click', () => closeCheckoutModal());
   });
 
@@ -71,17 +205,34 @@ export function initCheckout() {
     }
   });
 
-  // Escuchar cambio de método de entrega (Domicilio vs Pickup)
+  // Teclado: Escape y Focus Trap
+  document.addEventListener('keydown', handleModalKeydown);
+
+  // Cambio de método de entrega (Domicilio vs Pickup)
   const deliveryRadios = modal.querySelectorAll('input[name="deliveryType"]');
-  const addressContainer = modal.querySelector('#addressContainer');
-  deliveryRadios.forEach(radio => {
+  deliveryRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
-      if (radio.value === 'pickup') {
-        addressContainer.classList.add('hidden');
-        modal.querySelector('#customerAddress').removeAttribute('required');
-      } else {
-        addressContainer.classList.remove('hidden');
-        modal.querySelector('#customerAddress').setAttribute('required', 'true');
+      if (radio.checked) {
+        syncDeliveryUI(modal, radio.value);
+      }
+    });
+  });
+
+  // Chips rápidos de horario preferido
+  const dateTimeInput = modal.querySelector('#deliveryDateTime');
+  modal.querySelectorAll('[data-datetime-chip]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (!dateTimeInput) return;
+      dateTimeInput.value = chip.getAttribute('data-datetime-chip') || '';
+      dateTimeInput.focus();
+    });
+  });
+
+  // Limpiar error inline al escribir
+  modal.querySelectorAll('input').forEach((input) => {
+    input.addEventListener('input', () => {
+      if (input.getAttribute('aria-invalid') === 'true') {
+        clearFormError();
       }
     });
   });
@@ -92,43 +243,110 @@ export function initCheckout() {
     form.addEventListener('submit', handleCheckoutSubmit);
   }
 
-  // Botón Reabrir Mercado Pago
+  // Botón Editar Datos (volver al Paso 1 conservando valores)
+  const editOrderBtn = modal.querySelector('#editOrderBtn');
+  if (editOrderBtn) {
+    editOrderBtn.addEventListener('click', () => {
+      modal.querySelector('#checkoutStepSuccess').classList.add('hidden');
+      modal.querySelector('#checkoutStepForm').classList.remove('hidden');
+      const nameInput = modal.querySelector('#customerName');
+      if (nameInput) nameInput.focus();
+    });
+  }
+
+  // Botón Abrir / Reabrir Mercado Pago
   const reopenMpBtn = modal.querySelector('#reopenMpBtn');
   if (reopenMpBtn) {
     reopenMpBtn.addEventListener('click', () => {
-      const productId = modal.getAttribute('data-active-product') || 'mediano';
+      const productId = (currentOrder && currentOrder.productId) || modal.getAttribute('data-active-product') || 'mediano';
       const product = CONFIG.products[productId] || CONFIG.products.mediano;
       window.open(product.mpLink, '_blank', 'noopener,noreferrer');
     });
   }
 
-  // Botón Copiar Folio
+  // Botón Copiar Folio con fallback y anuncio aria-live
   const copyFolioBtn = modal.querySelector('#copyFolioBtn');
   if (copyFolioBtn) {
-    copyFolioBtn.addEventListener('click', () => {
+    copyFolioBtn.addEventListener('click', async () => {
       if (!currentOrder) return;
-      navigator.clipboard.writeText(currentOrder.folio).then(() => {
-        const originalText = copyFolioBtn.innerHTML;
-        copyFolioBtn.innerHTML = `
-          <svg class="w-3.5 h-3.5 text-emerald-600 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-          ¡Copiado!
-        `;
-        setTimeout(() => {
-          copyFolioBtn.innerHTML = originalText;
-        }, 2000);
-      });
+      const originalHtml = copyFolioBtn.innerHTML;
+      let copied = false;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(currentOrder.folio);
+          copied = true;
+        } catch {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        try {
+          const temp = document.createElement('textarea');
+          temp.value = currentOrder.folio;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(temp);
+        } catch {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        copyFolioBtn.textContent = '¡Copiado!';
+        announceLive(`Folio ${currentOrder.folio} copiado al portapapeles.`);
+      } else {
+        copyFolioBtn.textContent = 'Selecciona el folio';
+        announceLive(`No se pudo copiar automáticamente. Tu folio es ${currentOrder.folio}.`);
+      }
+
+      setTimeout(() => {
+        copyFolioBtn.innerHTML = originalHtml;
+      }, 2200);
     });
   }
+
+  // Banner para retomar último pedido pendiente desde localStorage
+  const resumeOpenBtn = document.getElementById('resumeOrderOpenBtn');
+  const resumeDismissBtn = document.getElementById('resumeOrderDismissBtn');
+
+  if (resumeOpenBtn) {
+    resumeOpenBtn.addEventListener('click', () => {
+      const saved = loadSavedOrder();
+      if (!saved) return;
+      currentOrder = saved;
+      openCheckoutModal(saved.productId, resumeOpenBtn, true);
+      renderSuccessReceipt(saved, false);
+    });
+  }
+
+  if (resumeDismissBtn) {
+    resumeDismissBtn.addEventListener('click', () => {
+      try {
+        localStorage.removeItem('kc_last_order');
+      } catch {
+        // Ignore storage errors
+      }
+      const banner = document.getElementById('resumeOrderBanner');
+      if (banner) banner.classList.add('hidden');
+    });
+  }
+
+  renderResumeBanner();
 }
 
-export function openCheckoutModal(productId = 'mediano') {
+export function openCheckoutModal(productId = 'mediano', triggerEl = null, keepSuccessStep = false) {
   const product = CONFIG.products[productId] || CONFIG.products.mediano;
   const modal = document.getElementById('checkoutModal');
   if (!modal) return;
 
-  // Reset vista a Paso 1 (Formulario)
-  modal.querySelector('#checkoutStepForm').classList.remove('hidden');
-  modal.querySelector('#checkoutStepSuccess').classList.add('hidden');
+  lastFocusedElement = triggerEl || document.activeElement;
+  clearFormError();
 
   // Actualizar datos del producto en el modal
   modal.querySelector('#modalProductTitle').textContent = product.name;
@@ -140,10 +358,37 @@ export function openCheckoutModal(productId = 'mediano') {
 
   modal.setAttribute('data-active-product', product.id);
 
-  // Mostrar modal
+  // Sincronizar enlace de múltiples piezas por WhatsApp
+  const multiWaLink = modal.querySelector('#modalMultiOrderLink');
+  if (multiWaLink) {
+    const multiText = encodeURIComponent(
+      `Hola La Casa del Tiramisú, quiero pedir varias piezas o combinar tamaños (empezando por ${product.name}).`
+    );
+    multiWaLink.href = `https://wa.me/${CONFIG.sellerPhone}?text=${multiText}`;
+  }
+
+  // Sincronizar estado Domicilio vs Pickup
+  const checkedRadio = modal.querySelector('input[name="deliveryType"]:checked');
+  syncDeliveryUI(modal, checkedRadio ? checkedRadio.value : 'domicilio');
+
+  if (!keepSuccessStep) {
+    modal.querySelector('#checkoutStepForm').classList.remove('hidden');
+    modal.querySelector('#checkoutStepSuccess').classList.add('hidden');
+  }
+
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   document.body.classList.add('overflow-hidden');
+
+  requestAnimationFrame(() => {
+    if (keepSuccessStep) {
+      const waBtn = modal.querySelector('#receiptWhatsAppBtn');
+      if (waBtn) waBtn.focus();
+    } else {
+      const nameInput = modal.querySelector('#customerName');
+      if (nameInput) nameInput.focus();
+    }
+  });
 }
 
 export function closeCheckoutModal() {
@@ -152,29 +397,61 @@ export function closeCheckoutModal() {
   modal.classList.add('hidden');
   modal.classList.remove('flex');
   document.body.classList.remove('overflow-hidden');
+
+  if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+    lastFocusedElement.focus();
+    lastFocusedElement = null;
+  }
 }
 
 function handleCheckoutSubmit(e) {
   e.preventDefault();
+  clearFormError();
+
   const modal = document.getElementById('checkoutModal');
   const productId = modal.getAttribute('data-active-product') || 'mediano';
   const product = CONFIG.products[productId] || CONFIG.products.mediano;
 
-  const name = modal.querySelector('#customerName').value.trim();
-  const phone = modal.querySelector('#customerPhone').value.trim();
+  const nameInput = modal.querySelector('#customerName');
+  const phoneInput = modal.querySelector('#customerPhone');
+  const addressInput = modal.querySelector('#customerAddress');
+
+  const name = nameInput.value.trim();
+  const normalizedPhone = normalizeMexicanPhone(phoneInput.value);
   const deliveryType = modal.querySelector('input[name="deliveryType"]:checked').value;
-  const address = deliveryType === 'domicilio' 
-    ? modal.querySelector('#customerAddress').value.trim() 
-    : 'Punto de entrega / A coordinar por WhatsApp';
+  const address =
+    deliveryType === 'domicilio'
+      ? addressInput.value.trim()
+      : CONFIG.pickupAddress;
   const dateTime = modal.querySelector('#deliveryDateTime').value.trim();
   const notes = modal.querySelector('#orderNotes').value.trim();
 
-  if (!name || !phone) {
-    alert('Por favor completa tu nombre y número de teléfono.');
+  if (name.length < 2) {
+    showFormError('Escribe tu nombre completo para identificar tu pedido.', nameInput);
     return;
   }
 
-  const folio = generateFolio(product.id);
+  if (!normalizedPhone) {
+    showFormError(
+      'Ingresa un número de WhatsApp válido de 10 dígitos (puedes pegar con +52 o espacios).',
+      phoneInput
+    );
+    return;
+  }
+
+  if (deliveryType === 'domicilio' && address.length < 6) {
+    showFormError('Ingresa calle, número y colonia en Colima o Villa de Álvarez.', addressInput);
+    return;
+  }
+
+  // Normalizar el campo visible con los 10 dígitos limpios
+  phoneInput.value = normalizedPhone;
+
+  const folio =
+    currentOrder && currentOrder.productId === product.id && currentOrder.folio
+      ? currentOrder.folio
+      : generateFolio(product.id);
+
   const now = new Date();
   const orderDate = now.toLocaleDateString('es-MX', {
     day: 'numeric',
@@ -192,36 +469,65 @@ function handleCheckoutSubmit(e) {
     price: product.price,
     priceFormatted: product.priceFormatted,
     name,
-    phone,
-    deliveryType: deliveryType === 'domicilio' ? 'Envío a Domicilio' : 'Recoger en punto',
+    phone: normalizedPhone,
+    deliveryType: deliveryType === 'domicilio' ? 'Envío a domicilio (a pactar)' : 'Recoger en La Casa del Tiramisú',
     address,
-    dateTime: dateTime || 'Lo antes posible / A coordinar',
+    dateTime: dateTime || 'A pactar por WhatsApp',
     notes: notes || 'Ninguna',
-    createdAt: orderDate
+    createdAt: orderDate,
+    savedAt: Date.now()
   };
 
-  // Guardar en localStorage para persistencia
   try {
     localStorage.setItem('kc_last_order', JSON.stringify(currentOrder));
   } catch (err) {
     console.warn('No se pudo guardar en localStorage', err);
   }
 
-  // 1. Abrir Mercado Pago en una pestaña nueva para que el cliente pague de inmediato
-  window.open(product.mpLink, '_blank', 'noopener,noreferrer');
+  renderResumeBanner();
 
-  // 2. Mostrar la pantalla de Espera de Comprobante / Validación (Paso 2)
-  renderSuccessReceipt(currentOrder);
+  // 1. Intentar abrir Mercado Pago en una pestaña nueva y detectar bloqueo de pop-up (ej. WebView de Instagram/iOS)
+  let popupBlocked = false;
+  try {
+    const mpWin = window.open(product.mpLink, '_blank', 'noopener,noreferrer');
+    if (!mpWin || mpWin.closed || typeof mpWin.closed === 'undefined') {
+      popupBlocked = true;
+    }
+  } catch {
+    popupBlocked = true;
+  }
+
+  // 2. Mostrar el Paso 2 con instrucciones claras y estado de pop-up
+  renderSuccessReceipt(currentOrder, popupBlocked);
 }
 
-function renderSuccessReceipt(order) {
+function renderSuccessReceipt(order, popupBlocked = false) {
   const modal = document.getElementById('checkoutModal');
   if (!modal) return;
 
   modal.querySelector('#checkoutStepForm').classList.add('hidden');
   modal.querySelector('#checkoutStepSuccess').classList.remove('hidden');
 
-  // Llenar campos del comprobante
+  // Destacar botón de Mercado Pago si el navegador bloqueó la pestaña emergente
+  const popupBanner = modal.querySelector('#popupBlockedBanner');
+  const reopenMpBtn = modal.querySelector('#reopenMpBtn');
+  if (popupBanner && reopenMpBtn) {
+    if (popupBlocked) {
+      popupBanner.classList.remove('hidden');
+      reopenMpBtn.className =
+        'w-full bg-brandchocolate hover:bg-brandchocolate/90 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95';
+      reopenMpBtn.innerHTML =
+        '<span>1. Abrir Mercado Pago ahora</span><svg class="w-4 h-4 text-brandgold flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>';
+    } else {
+      popupBanner.classList.add('hidden');
+      reopenMpBtn.className =
+        'w-full bg-brandkraft hover:bg-brandkraft/80 text-brandchocolate border border-brandchocolate/20 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors';
+      reopenMpBtn.innerHTML =
+        '<svg class="w-4 h-4 text-brandgolddark flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg><span>¿No se abrió Mercado Pago? Toca aquí para abrirlo</span>';
+    }
+  }
+
+  // Llenar campos del resumen
   modal.querySelector('#receiptFolio').textContent = `#${order.folio}`;
   modal.querySelector('#receiptProductName').textContent = `${order.productName} (${order.productServing})`;
   modal.querySelector('#receiptTotal').textContent = order.priceFormatted;
@@ -240,7 +546,7 @@ function renderSuccessReceipt(order) {
 
   // Armar mensaje estructurado de WhatsApp
   const waText = encodeURIComponent(
-`🍰 *¡HOLA KING CANDY! CONFIRMACIÓN DE PEDIDO* 🍰
+`🍰 *¡HOLA LA CASA DEL TIRAMISÚ! CONFIRMACIÓN DE PEDIDO* 🍰
 
 📋 *Folio de Pedido:* #${order.folio}
 💳 *Pago:* Mercado Pago (${order.priceFormatted})
@@ -249,11 +555,11 @@ function renderSuccessReceipt(order) {
 👤 *Cliente:* ${order.name}
 📱 *Teléfono:* ${order.phone}
 🛵 *Método de entrega:* ${order.deliveryType}
-📍 *Dirección:* ${order.address}
+📍 *Dirección / Punto:* ${order.address}
 ⏰ *Horario deseado:* ${order.dateTime}
 📝 *Notas especiales:* ${order.notes}
 
-📸 *COMPROBANTE:* (Adjunto la captura de pantalla de mi pago en Mercado Pago en este chat para iniciar la preparación)`
+📸 *COMPROBANTE:* (Adjunto la captura de pantalla de mi pago en Mercado Pago para pactar entrega e iniciar preparación)`
   );
 
   const waUrl = `https://wa.me/${CONFIG.sellerPhone}?text=${waText}`;
@@ -261,9 +567,15 @@ function renderSuccessReceipt(order) {
   if (whatsappBtn) {
     whatsappBtn.href = waUrl;
   }
+
+  announceLive(`Folio ${order.folio} generado. Completa tu pago en Mercado Pago y envía tu comprobante por WhatsApp.`);
+
+  requestAnimationFrame(() => {
+    const focusTarget = popupBlocked ? reopenMpBtn : whatsappBtn;
+    if (focusTarget) focusTarget.focus();
+  });
 }
 
-// Iniciar al cargar el DOM
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initCheckout);
 } else {
