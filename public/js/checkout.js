@@ -515,15 +515,15 @@ function renderSuccessReceipt(order, popupBlocked = false) {
     if (popupBlocked) {
       popupBanner.classList.remove('hidden');
       reopenMpBtn.className =
-        'w-full bg-brandchocolate hover:bg-brandchocolate/90 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95';
+        'w-full min-h-[44px] bg-burgundy hover:bg-burgundyhover text-cream font-medium uppercase tracking-[0.1em] py-3 px-4 rounded-[2px] text-xs flex items-center justify-center gap-2 transition-colors';
       reopenMpBtn.innerHTML =
-        '<span>1. Abrir Mercado Pago ahora</span><svg class="w-4 h-4 text-brandgold flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>';
+        '<span>1. Abrir Mercado Pago ahora</span><svg class="w-4 h-4 text-champagne flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>';
     } else {
       popupBanner.classList.add('hidden');
       reopenMpBtn.className =
-        'w-full bg-brandkraft hover:bg-brandkraft/80 text-brandchocolate border border-brandchocolate/20 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors';
+        'w-full min-h-[44px] bg-espresso hover:bg-cocoa/50 text-champagne border border-champagne/40 font-medium uppercase tracking-[0.08em] py-2.5 px-4 rounded-[2px] text-xs flex items-center justify-center gap-2 transition-colors';
       reopenMpBtn.innerHTML =
-        '<svg class="w-4 h-4 text-brandgolddark flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg><span>¿No se abrió Mercado Pago? Toca aquí para abrirlo</span>';
+        '<svg class="w-4 h-4 text-champagne flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg><span>¿No se abrió Mercado Pago? Toca aquí</span>';
     }
   }
 

@@ -7,18 +7,18 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Outfit', 'sans-serif'],
         serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
       },
       colors: {
-        brandgold: '#D4AF37',
-        brandgolddark: '#8A6614',
-        brandchocolate: '#3D1F16',
-        brandblack: '#1A120E',
-        brandwhite: '#FFFFFF',
-        brandcream: '#FBF8F3',
-        brandkraft: '#F9F0E1',
-        brandgray: '#F4F0EA',
+        espresso: '#241916',
+        espressosoft: '#2E201C',
+        cream: '#F4EFE6',
+        champagne: '#C8B9A6',
+        burgundy: '#6B1D24',
+        burgundyhover: '#7F232B',
+        cocoa: '#5A3926',
+        kraft: '#B8936A',
       },
     },
   },
