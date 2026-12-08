@@ -1,5 +1,13 @@
 {
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./public/styles/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./public/styles/tailwind.css --watch"
+  },
   "dependencies": {
     "firebase": "^12.10.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.11",
+    "tailwindcss": "^3.4.19"
   }
 }

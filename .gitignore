@@ -19,6 +19,10 @@ public/firebase.js
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+firebase-debug.log
+
+# Documentos privados locales
+*.pdf
 
 # OS
 .DS_Store

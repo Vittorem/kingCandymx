@@ -1,11 +1,14 @@
 {
   "hosting": {
     "public": "public",
+    "predeploy": [
+      "npm run build:css"
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "**/estado-cuenta*.pdf"
+      "**/*.pdf"
     ],
     "rewrites": [
       {
